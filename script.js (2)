@@ -1,0 +1,452 @@
+
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+// ── PASTE YOUR SUPABASE CONFIG HERE ──────────────
+const SUPABASE_URL    = "https://jjlvfvjkucbvzijhtqcg.supabase.co";       // e.g. https://xxxx.supabase.co
+const SUPABASE_ANON   = "sb_publishable_br3ho2KRuRza8LAAgos9tg_Nhgzdpeb";  // Settings → API → anon public
+const STORAGE_BUCKET  = "experimentaldesign";        // e.g. images
+// ─────────────────────────────────────────────────
+
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+const MAX_PROJECTS = 10;
+
+// ── VISITOR TRACKING ──────────────────────────────
+async function logVisit() {
+  try {
+    let location = 'Unknown';
+    try { const r = await fetch('https://freeipapi.com/api/json'); const g = await r.json(); location = `${g.city||'?'}, ${g.country_name||'?'}`; } catch {}
+    const ua = navigator.userAgent;
+    await sb.from('visitors').insert({
+      location,
+      device: /Mobile|Android|iPhone/i.test(ua) ? 'Mobile' : 'Desktop',
+      browser: ua.includes('Chrome')?'Chrome':ua.includes('Firefox')?'Firefox':ua.includes('Safari')?'Safari':ua.includes('Edge')?'Edge':'Other',
+      referrer: document.referrer || 'Direct'
+    });
+  } catch {}
+}
+if (!new URLSearchParams(window.location.search).has('admin')) logVisit();
+
+// ── LIGHTBOX ──────────────────────────────────────
+let lbImages = [], lbIndex = 0;
+
+function openLightbox(project) {
+  lbImages = project.images || (project.imageUrl ? [project.imageUrl] : []);
+  if (!lbImages.length) return;
+  lbIndex = 0;
+  document.getElementById('lb-title').textContent = project.name;
+  document.getElementById('lb-meta').textContent = project.type + (project.num ? ' · ' + project.num : '');
+  renderLightbox();
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function renderLightbox() {
+  const img = document.getElementById('lb-img');
+  img.classList.add('fade');
+  setTimeout(() => {
+    img.src = lbImages[lbIndex];
+    img.onload = () => img.classList.remove('fade');
+  }, 200);
+
+  document.getElementById('lb-counter').textContent = `${lbIndex+1} / ${lbImages.length}`;
+
+  const dots = document.getElementById('lb-dots');
+  dots.innerHTML = '';
+  lbImages.forEach((_,i) => {
+    const d = document.createElement('div');
+    d.className = 'lb-dot' + (i===lbIndex?' active':'');
+    d.addEventListener('click', () => { lbIndex=i; renderLightbox(); });
+    dots.appendChild(d);
+  });
+
+  document.getElementById('lb-prev').style.display = lbImages.length > 1 ? 'flex' : 'none';
+  document.getElementById('lb-next').style.display = lbImages.length > 1 ? 'flex' : 'none';
+}
+
+document.getElementById('lb-close').addEventListener('click', closeLightbox);
+document.getElementById('lb-prev').addEventListener('click', () => { lbIndex=(lbIndex-1+lbImages.length)%lbImages.length; renderLightbox(); });
+document.getElementById('lb-next').addEventListener('click', () => { lbIndex=(lbIndex+1)%lbImages.length; renderLightbox(); });
+document.getElementById('lightbox').addEventListener('click', e => { if(e.target===document.getElementById('lightbox')) closeLightbox(); });
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('lightbox').classList.contains('open')) return;
+  if (e.key==='Escape') closeLightbox();
+  if (e.key==='ArrowLeft') { lbIndex=(lbIndex-1+lbImages.length)%lbImages.length; renderLightbox(); }
+  if (e.key==='ArrowRight') { lbIndex=(lbIndex+1)%lbImages.length; renderLightbox(); }
+});
+
+// ── RENDER PROJECTS (public) ──────────────────────
+async function renderProjects() {
+  const grid = document.getElementById('projectsGrid');
+  try {
+    const { data, error } = await sb.from('projects').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    grid.innerHTML = '';
+    if (!data || !data.length) { grid.innerHTML='<div class="empty-state">No projects yet</div>'; return; }
+
+    data.forEach((p, i) => {
+      const card = document.createElement('div');
+      card.className = `project-card card-tint-${i%6}`;
+      const coverUrl = p.images?.[0] || null;
+      const dateStr = p.created_at ? new Date(p.created_at).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '';
+      const imgCount = p.images?.length || 0;
+
+      card.innerHTML = `
+        ${coverUrl ? `<img class="project-cover" src="${coverUrl}" alt="${p.name}" loading="lazy"/>` : `<div class="project-placeholder"><span class="project-placeholder-text">${p.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span></div>`}
+        <div class="project-info">
+          <div class="project-num">${p.num||'Project '+String(i+1).padStart(2,'0')}</div>
+          <div class="project-name">${p.name}</div>
+          <div class="project-type">${p.type}</div>
+          ${imgCount>1?`<div class="project-img-count">⊞ ${imgCount} images</div>`:''}
+          ${dateStr?`<div class="project-date">${dateStr}</div>`:''}
+          <div class="project-view-hint">Click to view full pack →</div>
+        </div>`;
+
+      card.addEventListener('click', () => openLightbox(p));
+      grid.appendChild(card);
+    });
+
+    grid.querySelectorAll('.project-card').forEach(el => revObserver.observe(el));
+  } catch {
+    grid.innerHTML = '<div class="empty-state">Could not load projects</div>';
+  }
+}
+
+renderProjects();
+
+// ── ADMIN LOGIN ───────────────────────────────────
+const adminOverlay = document.getElementById('admin-overlay');
+const loginScreen  = document.getElementById('admin-login-screen');
+const adminShell   = document.getElementById('admin-shell');
+
+if (new URLSearchParams(window.location.search).has('admin')) {
+  adminOverlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+document.getElementById('loginBtn').addEventListener('click', async () => {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pw    = document.getElementById('loginPassword').value;
+  const err   = document.getElementById('loginErr');
+  err.classList.remove('show');
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+    if (error) throw error;
+    loginScreen.style.display = 'none';
+    adminShell.style.display = 'grid';
+    document.getElementById('admin-email').textContent = email;
+    loadDashboard();
+  } catch {
+    err.textContent = 'Incorrect email or password.';
+    err.classList.add('show');
+  }
+});
+document.getElementById('loginEmail').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('loginPassword').focus(); });
+document.getElementById('loginPassword').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('loginBtn').click(); });
+
+document.getElementById('signoutBtn').addEventListener('click', async () => {
+  await sb.auth.signOut();
+  loginScreen.style.display = 'flex';
+  adminShell.style.display = 'none';
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginPassword').value = '';
+});
+
+// ── ADMIN NAV ─────────────────────────────────────
+document.querySelectorAll('.admin-nav-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.admin-nav-item').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.admin-page').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-'+btn.dataset.page).classList.add('active');
+    if (btn.dataset.page==='visitors') loadAllVisitors();
+    if (btn.dataset.page==='projects') loadAdminProjects();
+  });
+});
+
+// ── DASHBOARD ─────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const { data: visitors } = await sb.from('visitors').select('*');
+    const all = visitors || [];
+    document.getElementById('stat-total').textContent = all.length;
+    const today = new Date().toDateString();
+    document.getElementById('stat-today').textContent = all.filter(v => v.created_at && new Date(v.created_at).toDateString() === today).length;
+
+    const { data: projects } = await sb.from('projects').select('id');
+    document.getElementById('stat-projects').textContent = `${(projects||[]).length} / ${MAX_PROJECTS}`;
+
+    const sorted = all.filter(v=>v.created_at).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,10);
+    document.getElementById('recent-visitors-body').innerHTML = sorted.length
+      ? sorted.map(v=>`<tr>
+          <td>${v.created_at ? new Date(v.created_at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '—'}</td>
+          <td>${v.location||'—'}</td>
+          <td><span class="device-badge">${v.device||'—'}</span></td>
+          <td>${v.referrer||'Direct'}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px">No visitors yet</td></tr>';
+  } catch(e) { console.error(e); }
+}
+
+async function loadAllVisitors() {
+  const tbody = document.getElementById('all-visitors-body');
+  try {
+    const { data: visitors } = await sb.from('visitors').select('*');
+    const sorted = (visitors||[]).filter(v=>v.created_at).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    document.getElementById('visitor-count-label').textContent = sorted.length + ' total';
+    tbody.innerHTML = sorted.length
+      ? sorted.map(v=>`<tr>
+          <td>${v.created_at ? new Date(v.created_at).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—'}</td>
+          <td>${v.location||'—'}</td>
+          <td><span class="device-badge">${v.device||'—'}</span></td>
+          <td>${v.browser||'—'}</td>
+          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${v.referrer||'Direct'}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">No visitors yet</td></tr>';
+  } catch { tbody.innerHTML='<tr><td colspan="5" style="text-align:center;color:#c0392b;padding:24px">Error loading</td></tr>'; }
+}
+
+// ── MULTI-IMAGE UPLOAD ────────────────────────────
+let pendingFiles = []; // Array of { dataUrl, name }
+
+const previewGrid   = document.getElementById('img-preview-grid');
+const uploadArea    = document.getElementById('upload-area');
+const clearImgsBtn  = document.getElementById('clearImgsBtn');
+
+function renderImagePreviews() {
+  if (!pendingFiles.length) {
+    previewGrid.style.display = 'none';
+    clearImgsBtn.style.display = 'none';
+    return;
+  }
+  previewGrid.style.display = 'grid';
+  clearImgsBtn.style.display = 'inline-block';
+  previewGrid.innerHTML = '';
+  pendingFiles.forEach((f,i) => {
+    const item = document.createElement('div');
+    item.className = 'img-preview-item';
+    item.innerHTML = `
+      <img src="${f.dataUrl}" alt="img ${i+1}"/>
+      <div class="img-order">${i+1}</div>
+      <button class="img-remove" data-idx="${i}">✕</button>`;
+    previewGrid.appendChild(item);
+  });
+  previewGrid.querySelectorAll('.img-remove').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      pendingFiles.splice(parseInt(btn.dataset.idx), 1);
+      renderImagePreviews();
+    });
+  });
+}
+
+document.getElementById('pImgs').addEventListener('change', async e => {
+  const files = Array.from(e.target.files);
+  const remaining = 10 - pendingFiles.length;
+  const toAdd = files.slice(0, remaining);
+  for (const file of toAdd) {
+    const dataUrl = await readFileAsDataUrl(file);
+    pendingFiles.push({ dataUrl, name: `projects/${Date.now()}_${file.name}` });
+  }
+  renderImagePreviews();
+  e.target.value = '';
+});
+
+// Drag and drop
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+uploadArea.addEventListener('drop', async e => {
+  e.preventDefault(); uploadArea.classList.remove('dragover');
+  const files = Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('image/'));
+  const remaining = 10 - pendingFiles.length;
+  for (const file of files.slice(0, remaining)) {
+    const dataUrl = await readFileAsDataUrl(file);
+    pendingFiles.push({ dataUrl, name: `projects/${Date.now()}_${file.name}` });
+  }
+  renderImagePreviews();
+});
+
+clearImgsBtn.addEventListener('click', () => { pendingFiles = []; renderImagePreviews(); });
+
+function readFileAsDataUrl(file) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.readAsDataURL(file);
+  });
+}
+
+// ── ADD PROJECT ───────────────────────────────────
+document.getElementById('addProjectBtn').addEventListener('click', async () => {
+  const name  = document.getElementById('pName').value.trim();
+  const type  = document.getElementById('pType').value.trim();
+  const num   = document.getElementById('pNum').value.trim();
+  const succ  = document.getElementById('project-success');
+  const errEl = document.getElementById('project-err');
+  succ.classList.remove('show'); errEl.classList.remove('show');
+
+  if (!name || !type) { errEl.textContent='Name and Type are required.'; errEl.classList.add('show'); return; }
+
+  const { data: currentProjects } = await sb.from('projects').select('id');
+  if ((currentProjects||[]).length >= MAX_PROJECTS) {
+    document.getElementById('limit-warning').classList.add('show');
+    return;
+  }
+
+  const btn = document.getElementById('addProjectBtn');
+  btn.disabled = true; btn.textContent = 'Uploading...';
+
+  try {
+    const imageUrls  = [];
+    const imagePaths = [];
+
+    for (const f of pendingFiles) {
+      const res  = await fetch(f.dataUrl);
+      const blob = await res.blob();
+      const ext  = blob.type.split('/')[1] || 'jpg';
+      const path = f.name.endsWith('.'+ext) ? f.name : f.name + '.' + ext;
+
+      const { error: upErr } = await sb.storage.from(STORAGE_BUCKET).upload(path, blob, { upsert: true, contentType: blob.type });
+      if (upErr) throw upErr;
+
+      const { data: urlData } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+      imageUrls.push(urlData.publicUrl);
+      imagePaths.push(path);
+    }
+
+    const { error: insErr } = await sb.from('projects').insert({ name, type, num, images: imageUrls, image_paths: imagePaths });
+    if (insErr) throw insErr;
+
+    document.getElementById('pName').value='';
+    document.getElementById('pType').value='';
+    document.getElementById('pNum').value='';
+    pendingFiles = [];
+    renderImagePreviews();
+
+    succ.classList.add('show');
+    setTimeout(()=>succ.classList.remove('show'), 3000);
+    loadAdminProjects();
+    renderProjects();
+  } catch(e) {
+    errEl.textContent = 'Error: ' + e.message;
+    errEl.classList.add('show');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Add Project Pack';
+  }
+});
+
+// ── LOAD ADMIN PROJECTS ───────────────────────────
+async function loadAdminProjects() {
+  const list = document.getElementById('adminProjectList');
+  list.innerHTML = '<div class="admin-loading">Loading...</div>';
+  try {
+    const { data, error } = await sb.from('projects').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    const projects = data || [];
+    list.innerHTML = '';
+
+    const warn = document.getElementById('limit-warning');
+    warn.classList.toggle('show', projects.length >= MAX_PROJECTS);
+
+    const addForm = document.getElementById('add-project-form');
+    addForm.style.opacity = projects.length >= MAX_PROJECTS ? '.4' : '1';
+    addForm.style.pointerEvents = projects.length >= MAX_PROJECTS ? 'none' : 'auto';
+
+    if (!projects.length) { list.innerHTML='<div class="admin-loading">No projects yet</div>'; return; }
+
+    projects.forEach(p => {
+      const item = document.createElement('div');
+      item.className = 'admin-project-item';
+      const coverUrl = p.images?.[0] || null;
+      const dateStr = p.created_at ? new Date(p.created_at).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '';
+      const imgCount = p.images?.length || 0;
+
+      item.innerHTML = `
+        ${coverUrl
+          ? `<img class="admin-project-cover" src="${coverUrl}" alt="${p.name}"/>`
+          : `<div class="admin-project-cover-placeholder"><span>${p.name.slice(0,2).toUpperCase()}</span></div>`}
+        <div class="admin-project-meta">
+          <div class="admin-project-name">${p.name}</div>
+          <div class="admin-project-info">${p.type}${imgCount?` · ${imgCount} images`:''}${dateStr?' · '+dateStr:''}</div>
+        </div>
+        <button class="admin-btn-danger" data-id="${p.id}">Delete</button>`;
+
+      item.querySelector('.admin-btn-danger').addEventListener('click', async () => {
+        if (!confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
+        try {
+          await sb.from('projects').delete().eq('id', p.id);
+          if (p.image_paths?.length) {
+            for (const path of p.image_paths) {
+              try { await sb.storage.from(STORAGE_BUCKET).remove([path]); } catch {}
+            }
+          }
+          loadAdminProjects();
+          renderProjects();
+        } catch(e) { alert('Error: '+e.message); }
+      });
+
+      list.appendChild(item);
+    });
+  } catch(e) {
+    list.innerHTML = `<div class="admin-loading" style="color:#c0392b">Error: ${e.message}</div>`;
+  }
+}
+
+// ── CHANGE PASSWORD ───────────────────────────────
+document.getElementById('changePwBtn').addEventListener('click', async () => {
+  const cur  = document.getElementById('currentPw').value;
+  const nw   = document.getElementById('newPw').value;
+  const conf = document.getElementById('confirmPw').value;
+  const succ = document.getElementById('pw-success');
+  const err  = document.getElementById('pw-err');
+  succ.classList.remove('show'); err.classList.remove('show');
+  if (!cur||!nw||!conf) { err.textContent='All fields required.'; err.classList.add('show'); return; }
+  if (nw!==conf) { err.textContent='Passwords do not match.'; err.classList.add('show'); return; }
+  if (nw.length<8) { err.textContent='Minimum 8 characters.'; err.classList.add('show'); return; }
+  try {
+    // Re-verify current password first
+    const { data: { user } } = await sb.auth.getUser();
+    const { error: reErr } = await sb.auth.signInWithPassword({ email: user.email, password: cur });
+    if (reErr) throw new Error('Current password is incorrect.');
+    const { error: upErr } = await sb.auth.updateUser({ password: nw });
+    if (upErr) throw upErr;
+    succ.classList.add('show');
+    document.getElementById('currentPw').value='';
+    document.getElementById('newPw').value='';
+    document.getElementById('confirmPw').value='';
+    setTimeout(()=>succ.classList.remove('show'), 4000);
+  } catch(e) {
+    err.textContent = e.message;
+    err.classList.add('show');
+  }
+});
+
+// ── CURSOR ────────────────────────────────────────
+const cursor=document.getElementById('cursor'),ring=document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px'});
+(function loop(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(loop)})();
+document.querySelectorAll('a,.project-card,.contact-btn').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.width='16px';cursor.style.height='16px';ring.style.width='52px';ring.style.height='52px';ring.style.opacity='.8'});
+  el.addEventListener('mouseleave',()=>{cursor.style.width='10px';cursor.style.height='10px';ring.style.width='36px';ring.style.height='36px';ring.style.opacity='.5'});
+});
+
+// ── HAMBURGER ─────────────────────────────────────
+const hamburger=document.getElementById('hamburger'),mobileMenu=document.getElementById('mobileMenu');
+hamburger.addEventListener('click',()=>{hamburger.classList.toggle('open');mobileMenu.classList.toggle('open')});
+document.querySelectorAll('.mobile-nav-link').forEach(l=>l.addEventListener('click',()=>{hamburger.classList.remove('open');mobileMenu.classList.remove('open')}));
+
+// ── REVEAL ────────────────────────────────────────
+const revObserver=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')}),{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>revObserver.observe(el));
+
+// ── SMOOTH NAV ────────────────────────────────────
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();const t=document.querySelector(a.getAttribute('href'));if(t)t.scrollIntoView({behavior:'smooth'})});
+});

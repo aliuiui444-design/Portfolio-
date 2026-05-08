@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Muhammad Ali Zia — experimentaldesignst</title>
+  <!-- SEO -->
+  <meta name="description"
+    content="Muhammad Ali Zia — experimental graphic designer from Islamabad specializing in brand identity, Meta ad creatives, and digital design." />
+  <meta name="keywords"
+    content="graphic designer, brand identity, meta ad design, Islamabad, Pakistan, experimental design, logo design, social media design, portfolio" />
+  <meta name="author" content="Muhammad Ali Zia" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://YOUR-SITE.netlify.app/" />
+
+  <!-- Open Graph (WhatsApp, Facebook, LinkedIn previews) -->
+  <meta property="og:title" content="Muhammad Ali Zia — experimentaldesignst" />
+  <meta property="og:description"
+    content="Self-taught graphic designer from Islamabad building brands that feel spectacular." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://YOUR-SITE.netlify.app/" />
+  <meta property="og:image" content="https://YOUR-SITE.netlify.app/preview.jpg" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Muhammad Ali Zia — experimentaldesignst" />
+  <meta name="twitter:description"
+    content="Self-taught graphic designer from Islamabad building brands that feel spectacular." />
+  <meta name="twitter:image" content="https://YOUR-SITE.netlify.app/preview.jpg" />
+
+  <!-- Schema.org -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Urbanist:ital,wght@0,300;0,400;0,500;0,600;1,300&family=Sedgwick+Ave&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="shortcut icon" href="assets/Ell.png" type="image/x-icon">
+</head>
+
+<body>
+
+  <!-- LOADING SCREEN -->
+  <div id="loader">
+    <div class="loader-inner">
+      <div class="loader-text-wrap">
+        <svg class="loader-svg" viewBox="0 0 900 120" preserveAspectRatio="xMidYMid meet"
+          xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="fill-clip">
+              <rect id="fill-rect" x="0" y="0" width="0" height="120" />
+            </clipPath>
+          </defs>
+          <!-- Stroke (outline) layer — always visible -->
+          <text class="loader-text-stroke" x="0" y="100" dominant-baseline="auto">EXPERIMENTALDESIGNst</text>
+          <!-- Fill layer — clipped to progress -->
+          <text class="loader-text-filled" x="0" y="100" dominant-baseline="auto"
+            clip-path="url(#fill-clip)">EXPERIMENTALDESIGNST</text>
+        </svg>
+      </div>
+      <div class="loader-bottom">
+        <button class="loader-welcome" id="loaderWelcome" disabled>WELCOME</button>
+        <div class="loader-percent">
+          <span class="loader-num" id="loaderNum">0</span><span class="loader-pct">%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grain"></div>
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- LIGHTBOX -->
+  <div id="lightbox">
+    <div class="lb-header">
+      <div>
+        <div class="lb-title" id="lb-title"></div>
+        <div class="lb-meta" id="lb-meta"></div>
+      </div>
+      <button class="lb-close" id="lb-close">✕ Close</button>
+    </div>
+    <div class="lb-stage">
+      <button class="lb-btn lb-prev" id="lb-prev">‹</button>
+      <img class="lb-img" id="lb-img" src="" alt="" />
+      <button class="lb-btn lb-next" id="lb-next">›</button>
+    </div>
+    <div class="lb-footer">
+      <div id="lb-dots"></div>
+      <span class="lb-counter" id="lb-counter"></span>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="admin-overlay">
+    <div id="admin-login-screen">
+      <div class="admin-login-box">
+        <div class="admin-login-title">ADMIN</div>
+        <div class="admin-login-sub">experimentaldesignst dashboard</div>
+        <label class="admin-login-label">Email</label>
+        <input type="email" class="admin-input" id="loginEmail" placeholder="your@email.com"
+          style="margin-bottom: 16px" />
+        <label class="admin-login-label">Password</label>
+        <input type="password" class="admin-input" id="loginPassword" placeholder="Password"
+          style="margin-bottom: 16px" />
+        <div class="admin-login-err" id="loginErr"></div>
+        <button class="admin-btn-primary" id="loginBtn" style="width: 100%; margin-top: 8px">
+          Sign In
+        </button>
+      </div>
+    </div>
+
+    <div class="admin-shell" id="admin-shell" style="display: none">
+      <div class="admin-sidebar">
+        <div class="admin-logo">
+          ADMIN<br /><span>experimentaldesignst</span>
+        </div>
+        <button class="admin-nav-item active" data-page="overview">
+          <span class="admin-nav-icon">◎</span>Overview
+        </button>
+        <button class="admin-nav-item" data-page="visitors">
+          <span class="admin-nav-icon">⊙</span>Visitors
+        </button>
+        <button class="admin-nav-item" data-page="projects">
+          <span class="admin-nav-icon">⊞</span>Projects
+        </button>
+        <button class="admin-nav-item" data-page="settings">
+          <span class="admin-nav-icon">◈</span>Settings
+        </button>
+        <div class="admin-signout">
+          <button class="admin-signout-btn" id="signoutBtn">
+            Sign Out →
+          </button>
+        </div>
+      </div>
+
+      <div class="admin-main">
+        <!-- OVERVIEW -->
+        <div class="admin-page active" id="page-overview">
+          <div class="admin-page-title">OVERVIEW</div>
+          <div class="admin-page-sub">Your portfolio at a glance</div>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-card-label">Total Visitors</div>
+              <div class="stat-card-value" id="stat-total">—</div>
+              <div class="stat-card-sub">All time</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-label">Today</div>
+              <div class="stat-card-value" id="stat-today">—</div>
+              <div class="stat-card-sub">Unique visits</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-label">Projects</div>
+              <div class="stat-card-value" id="stat-projects">—</div>
+              <div class="stat-card-sub">Max 10</div>
+            </div>
+          </div>
+          <div class="admin-table-wrap">
+            <div class="admin-table-header">
+              <span class="admin-table-title">Recent Visitors</span>
+            </div>
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Location</th>
+                  <th>Device</th>
+                  <th>Referrer</th>
+                </tr>
+              </thead>
+              <tbody id="recent-visitors-body">
+                <tr>
+                  <td colspan="4" style="text-align: center; color: #4a5a5c; padding: 24px">
+                    Loading...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- VISITORS -->
+        <div class="admin-page" id="page-visitors">
+          <div class="admin-page-title">VISITORS</div>
+          <div class="admin-page-sub">
+            Everyone who has visited your portfolio
+          </div>
+          <div class="admin-table-wrap">
+            <div class="admin-table-header">
+              <span class="admin-table-title">All Visits</span>
+              <span id="visitor-count-label" style="
+                    font-family: var(--mono);
+                    font-size: 10px;
+                    letter-spacing: 0.12em;
+                    color: #7a8c8e;
+                    text-transform: uppercase;
+                  "></span>
+            </div>
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Date & Time</th>
+                  <th>Location</th>
+                  <th>Device</th>
+                  <th>Browser</th>
+                  <th>Referrer</th>
+                </tr>
+              </thead>
+              <tbody id="all-visitors-body">
+                <tr>
+                  <td colspan="5" style="text-align: center; color: #4a5a5c; padding: 24px">
+                    Loading...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PROJECTS -->
+        <div class="admin-page" id="page-projects">
+          <div class="admin-page-title">PROJECTS</div>
+          <div class="admin-page-sub">
+            Upload project packs — each project shows as a card with a full
+            image carousel
+          </div>
+
+          <div class="limit-warning" id="limit-warning">
+            You have reached the 10 project limit. Delete a project before
+            adding a new one.
+          </div>
+
+          <div class="admin-form" id="add-project-form">
+            <div class="admin-form-title">Add New Project</div>
+            <div class="admin-input-row">
+              <div class="admin-form-row" style="margin-bottom: 0">
+                <label>Project Name *</label>
+                <input type="text" class="admin-input" id="pName" placeholder="e.g. Vaulta" />
+              </div>
+              <div class="admin-form-row" style="margin-bottom: 0">
+                <label>Category / Type *</label>
+                <input type="text" class="admin-input" id="pType" placeholder="e.g. Brand Identity" />
+              </div>
+            </div>
+            <div class="admin-form-row" style="margin-top: 16px">
+              <label>Label / Number</label>
+              <input type="text" class="admin-input" id="pNum" placeholder="e.g. Challenge 01" />
+            </div>
+
+            <div class="admin-form-row">
+              <label>Project Images — select multiple like uploading to
+                Instagram</label>
+              <div id="img-preview-grid" class="img-preview-grid" style="display: none"></div>
+              <div class="img-upload-area" id="upload-area">
+                <input type="file" id="pImgs" accept="image/*" multiple />
+                <div class="img-upload-area-text">
+                  Click or drag to add images
+                </div>
+                <div class="img-upload-area-sub">
+                  Select multiple at once · First image = cover · Max 10
+                  images per project
+                </div>
+              </div>
+              <button class="admin-btn-secondary" id="clearImgsBtn" style="display: none">
+                Clear all images
+              </button>
+            </div>
+
+            <button class="admin-btn-primary" id="addProjectBtn">
+              Add Project Pack
+            </button>
+            <div class="admin-success" id="project-success">
+              Project added successfully.
+            </div>
+            <div class="admin-err-msg" id="project-err"></div>
+          </div>
+
+          <div style="margin-bottom: 16px">
+            <div style="
+                  font-family: var(--mono);
+                  font-size: 10px;
+                  letter-spacing: 0.14em;
+                  text-transform: uppercase;
+                  color: #7a8c8e;
+                  margin-bottom: 12px;
+                ">
+              Published Projects
+            </div>
+            <div class="admin-project-list" id="adminProjectList">
+              <div class="admin-loading">Loading...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="admin-page" id="page-settings">
+          <div class="admin-page-title">SETTINGS</div>
+          <div class="admin-page-sub">Manage your account</div>
+          <div class="settings-section">
+            <div class="settings-title">Change Password</div>
+            <div class="settings-info">
+              Password is stored securely in Supabase — never in the code.
+              Change it here anytime.
+            </div>
+            <div class="admin-form-row">
+              <label>Current Password</label><input type="password" class="admin-input" id="currentPw"
+                placeholder="Current password" />
+            </div>
+            <div class="admin-form-row">
+              <label>New Password</label><input type="password" class="admin-input" id="newPw"
+                placeholder="New password (min 8 chars)" />
+            </div>
+            <div class="admin-form-row">
+              <label>Confirm New Password</label><input type="password" class="admin-input" id="confirmPw"
+                placeholder="Confirm new password" />
+            </div>
+            <button class="admin-btn-primary" id="changePwBtn">
+              Update Password
+            </button>
+            <div class="admin-success" id="pw-success">
+              Password updated successfully.
+            </div>
+            <div class="admin-err-msg" id="pw-err"></div>
+          </div>
+          <div class="settings-section">
+            <div class="settings-title">Account</div>
+            <div class="settings-info">
+              Signed in as:
+              <span id="admin-email" style="color: #f0ebe3"></span>
+            </div>
+          </div>
+          <div class="settings-section">
+            <div class="settings-title">Admin Access</div>
+            <div class="settings-info">
+              Add
+              <span style="color: #2a6b7f; font-family: var(--mono)">?admin</span>
+              to your URL to open this panel.<br />Example:
+              <span style="color: #2a6b7f; font-family: var(--mono)">yoursite.netlify.app/?admin</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <nav>
+    <span class="nav-brand">experimentaldesignst</span>
+    <ul class="nav-links">
+      <li><a href="#hero">Home</a></li>
+      <li><a href="#work">Work</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#contact">Work with ME</a></li>
+    </ul>
+    <button class="hamburger" id="hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#hero" class="mobile-nav-link">Home</a><a href="#work" class="mobile-nav-link">Work</a>
+    <a href="#about" class="mobile-nav-link">About</a><a href="#contact" class="mobile-nav-link">Work With ME</a>
+  </div>
+
+  <!-- 01 HERO -->
+  <section id="hero">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+    <div class="hero-top">
+      <div class="hero-top-left reveal">
+        Based in Islamabad, PK<br />Available for freelance
+      </div>
+      <div class="hero-top-right reveal reveal-delay-1">
+        <div class="est"> Est. 2025</div>
+        <span class="strong">Meta & Social media ad design · Logo Design · Web Design</span>
+
+        <div class="est">
+          For Startups, Business owners and creators who want bold, memorable visuals
+        </div>
+      </div>
+    </div>
+    <div class="hero-main">
+      <div class="hero-name reveal reveal-delay-2">
+        <span class="accent-word">ALI</span> ZIA
+      </div>
+      <div class="hero-descriptor reveal reveal-delay-3">
+        <span class="hero-tagline">graphic designer</span>
+        <span class="hero-line"></span>
+        <span class="hero-sub"> Retro · Swiss · Brutalism</span>
+      </div>
+    </div>
+    <div class="hero-bottom">
+      <div class="hero-scroll reveal reveal-delay-4">
+        <span class="scroll-line"></span>scroll to explore
+      </div>
+    </div>
+    <div class="hero-number">01</div>
+  </section>
+
+  <!-- 02 WORK -->
+  <section id="work">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+    <div class="bg-number" style="right: -40px; bottom: -60px">02</div>
+    <div class="reveal">
+      <div class="accent-rule"></div>
+      <div class="section-label">Latest</div>
+      <div class="section-title">WORK</div>
+    </div>
+    <div class="projects-grid reveal reveal-delay-2" id="projectsGrid"></div>
+  </section>
+
+  <!-- 03 ABOUT -->
+  <section id="about">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+    <div class="bg-number" style="left: -40px; top: -40px">03</div>
+    <div class="reveal">
+      <div class="accent-rule"></div>
+      <div class="section-label">The Person</div>
+      <div class="section-title">ABOUT</div>
+    </div>
+    <div class="about-grid">
+      <div class="about-left reveal reveal-delay-2">
+        <p class="about-bio">
+          I’m Ali, a self-taught <em>graphic designer </em> based in Islamabad,
+          Pakistan. <br />
+          I help startups, small businesses and creators build bold, memorable brands through clean, carefully crafted
+          visuals. <br>
+          Whether you need a new brand identity, social media designs, Meta ad creatives or YouTube thumbnails, <br>
+          my goal is the same: to make your brand look spectacular and instantly recognizable.
+        </p>
+      </div>
+      <div class="about-right reveal reveal-delay-3">
+        <div class="about-stat">
+          <div class="about-stat-label">Tools</div>
+          <div class="about-stat-value">
+            Affinity <br />
+            Photoshop <br />
+            Front-end Web Development
+          </div>
+        </div>
+        <div class="about-stat">
+          <div class="about-stat-label">Services</div>
+          <div class="about-stat-value">
+            Brand Identity<br />Meta and Social Media ad creatives<br />YouTube Thumbnails <br />
+            Web Design
+          </div>
+        </div>
+
+        <div class="about-stat">
+          <div class="about-stat-label">Based in</div>
+          <div class="about-stat-value">Islamabad, Pakistan</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 CONTACT -->
+  <section id="contact">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+    <div class="bg-number" style="right: -20px; bottom: -60px">04</div>
+    <div class="contact-inner">
+      <div class="contact-headline reveal">WORK WITH <span>ME</span></div>
+      <div class="contact-sub reveal reveal-delay-1">
+        If you’d like to work together, send a short message with what you do, what you need designed and your timeline.
+        <br>
+        I’ll reply shortly after.
+        <div class="strong"><strong>What i can do for you</strong></div>
+        · create a new logo and basic brand look <br>
+        · Design posts and ads for Instagram and Facebook <br>
+        · Make YouTube thumbnails that get more clicks <br>
+        · Design single page web or landing page design <br>
+
+        <div class="strong"><strong>Prices</strong></div>
+        <span class="strong">Thumbnail design </span>:$10–12 ≈ PKR 2,800–3,400 / Thumbnail <br>
+        <span class="strong">Logo / branding </span>:$80–150 ≈ PKR 22,000–42,000 for logo and mini-kit <br>
+        <span class="strong">Meta ad creatives</span>:$10–15 ≈ PKR 2,800–4,200 / post <br>
+        <em>(20% discount if i can feature the work on my portfolio projects.) <br>
+          ( Prices are fixed as the final product, meanng you won't be paying for additional revisions.)
+        </em>
+
+        <div class="strong"><strong>Contact</strong></div>
+        <span class="strong">Email:</span>
+        <span class="email">Experimentaldesignst@gmail.com </span> <br>
+        or talk to me directly on fiverr & linkedin by clicking the buttons below
+      </div>
+
+      <div class="contact-links reveal reveal-delay-2">
+        <a href="https://www.fiverr.com/s/1qylx96" class="contact-btn" target="_blank">Fiverr</a>
+        <a href="https://www.linkedin.com/in/ali-zia-b89b88401" class="contact-btn" target="_blank">LinkedIn</a>
+        <a>
+      </div>
+    </div>
+    <div class="contact-footer">
+      <span class="footer-brand">experimentaldesignst</span>
+      <span class="footer-copy">© 2025 Muhammad Ali Zia</span>
+    </div>
+  </section>
+  <!-- Schema.org -->
+  <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Muhammad Ali Zia",
+        "url": "https://YOUR-SITE.netlify.app/",
+        "jobTitle": "Graphic Designer",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Islamabad",
+          "addressCountry": "PK"
+        },
+        "sameAs": [
+          "https://www.fiverr.com/s/1qylx96",
+          "https://www.linkedin.com/in/ali-zia-b89b88401"
+        ]
+      }
+    </script>
+  <script type="module" src="script.js"></script>
+
+  <!-- LOADER SCRIPT (inline, runs before module) -->
+  <script>
+    (function () {
+      const loader = document.getElementById('loader');
+      const fillRect = document.getElementById('fill-rect');
+      const numEl = document.getElementById('loaderNum');
+      const welcomeBtn = document.getElementById('loaderWelcome');
+
+      let progress = 0;
+      let svgWidth = 0;
+      let ready = false;
+
+      // Measure SVG text width after fonts load
+      function initWidth() {
+        const svg = document.querySelector('.loader-svg');
+        const textEl = svg.querySelector('.loader-text-stroke');
+        svgWidth = textEl.getBBox().width;
+        // Set viewBox to match actual text width
+        svg.setAttribute('viewBox', `0 0 ${svgWidth} 120`);
+        fillRect.setAttribute('width', (progress / 100) * svgWidth);
+      }
+
+      function setProgress(pct) {
+        progress = Math.min(pct, 100);
+        numEl.textContent = Math.round(progress);
+        if (svgWidth > 0) {
+          fillRect.setAttribute('width', (progress / 100) * svgWidth);
+        }
+        if (progress >= 100 && ready) {
+          enableWelcome();
+        }
+      }
+
+      function enableWelcome() {
+        welcomeBtn.disabled = false;
+        welcomeBtn.classList.add('ready');
+      }
+
+      // Simulate progress that slows near 90, then waits for window load
+      let sim = 0;
+      const ticker = setInterval(() => {
+        if (sim < 85) {
+          sim += Math.random() * 4 + 1;
+          setProgress(sim);
+        } else {
+          clearInterval(ticker);
+        }
+      }, 120);
+
+      // When fonts + page ready, jump to 100
+      function onLoaded() {
+        ready = true;
+        clearInterval(ticker);
+        // Animate to 100
+        let cur = progress;
+        const finish = setInterval(() => {
+          cur += Math.random() * 3 + 1;
+          if (cur >= 100) { cur = 100; clearInterval(finish); }
+          setProgress(cur);
+        }, 80);
+      }
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          initWidth();
+          if (document.readyState === 'complete') { onLoaded(); }
+          else { window.addEventListener('load', onLoaded); }
+        });
+      } else {
+        window.addEventListener('load', () => { initWidth(); onLoaded(); });
+      }
+
+      // Fallback: recalc width on resize
+      window.addEventListener('resize', () => { if (svgWidth) initWidth(); });
+
+      // Welcome button → hide loader
+      welcomeBtn.addEventListener('click', () => {
+        loader.classList.add('loader-exit');
+        setTimeout(() => {
+          loader.style.display = 'none';
+          document.body.style.overflow = '';
+        }, 800);
+      });
+
+      // Prevent scroll while loading
+      document.body.style.overflow = 'hidden';
+    })();
+  </script>
+</body>
+
+</html>
